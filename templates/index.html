@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sport Klubi Boshqaruv Tizimi (10-variant)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary">🏋️ Sport Klubi Boshqaruv Tizimi</h2>
+        <span class="badge bg-dark fs-6">1-bosqich: Monolit arxitektura</span>
+    </div>
+
+    {% if metrics %}
+    <div class="alert alert-secondary py-2 small mb-4">
+        <strong>Metrika:</strong>
+        manba={{ metrics.source }} |
+        servis={{ metrics.service_ms }} ms |
+        so'rov={{ metrics.roundtrip_ms }} ms |
+        jami={{ metrics.total_ms }} ms |
+        xotira={{ metrics.peak_mem_kb }} KB
+    </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card border-warning mb-4 shadow-sm">
+        <div class="card-header bg-warning text-dark fw-bold">
+            ⏰ Abonement muddati tugayotgan / o'tgan a'zolar (5 kun ichida)
+        </div>
+        <div class="card-body">
+            {% if reminders %}
+                <ul class="list-group">
+                    {% for r in reminders %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><strong>{{ r.member_name }}</strong> ({{ r.phone }}) — {{ r.training_title }} [{{ r.end_date }}]</span>
+                        <span class="badge bg-danger">{{ r.status }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0">Hozircha muddati yaqinlashgan abonementlar yo'q.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold">➕ Yangi a'zo qo'shish</div>
+                <div class="card-body">
+                    <form action="/members/add" method="POST">
+                        <input type="text" name="full_name" class="form-control mb-2" placeholder="F.I.Sh" required>
+                        <input type="text" name="phone" class="form-control mb-2" placeholder="+99890..." required>
+                        <button class="btn btn-primary w-100">Qo'shish</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold">🧑‍🏫 Yangi murabbiy qo'shish</div>
+                <div class="card-body">
+                    <form action="/coaches/add" method="POST">
+                        <input type="text" name="full_name" class="form-control mb-2" placeholder="Murabbiy F.I.Sh" required>
+                        <input type="text" name="specialty" class="form-control mb-2" placeholder="Yo'nalishi (Fitnes, Boks...)" required>
+                        <input type="text" name="phone" class="form-control mb-2" placeholder="+99890..." required>
+                        <button class="btn btn-success w-100">Saqlash</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold">🎟️ Abonement berish</div>
+                <div class="card-body">
+                    <form action="/subscriptions/add" method="POST">
+                        <select name="member_id" class="form-select mb-2" required>
+                            <option value="">A'zoni tanlang...</option>
+                            {% for m in members %}
+                            <option value="{{ m.id }}">{{ m.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="training_id" class="form-select mb-2" required>
+                            <option value="">Mashg'ulotni tanlang...</option>
+                            {% for t in trainings %}
+                            <option value="{{ t.id }}">{{ t.title }} ({{ t.coach_name }})</option>
+                            {% endfor %}
+                        </select>
+                        <input type="number" name="days" class="form-control mb-2" value="30" min="1" placeholder="Muddat (kun)" required>
+                        <button class="btn btn-dark w-100">Rasmiylashtirish</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold">📋 Faol va muddati o'tgan abonementlar</div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>A'zo</th>
+                        <th>Mashg'ulot</th>
+                        <th>Boshlanish</th>
+                        <th>Tugash</th>
+                        <th>Amallar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in subscriptions %}
+                    <tr>
+                        <td>{{ s.id }}</td>
+                        <td>{{ s.member_name }} <br><small class="text-muted">{{ s.phone }}</small></td>
+                        <td>{{ s.training_title }}</td>
+                        <td>{{ s.start_date }}</td>
+                        <td><strong>{{ s.end_date }}</strong></td>
+                        <td class="d-flex gap-2">
+                            <form action="/subscriptions/extend/{{ s.id }}" method="POST">
+                                <button class="btn btn-sm btn-outline-primary">+30 kun</button>
+                            </form>
+                            <form action="/subscriptions/delete/{{ s.id }}" method="POST">
+                                <button class="btn btn-sm btn-outline-danger">O'chirish</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-bold">👥 Klub a'zolari</span>
+            <form action="/" method="GET" class="d-flex gap-2">
+                <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Ism yoki telefon...">
+                <button class="btn btn-sm btn-secondary">Qidirish</button>
+            </form>
+        </div>
+        <div class="card-body">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>F.I.Sh</th>
+                        <th>Telefon</th>
+                        <th>Qo'shilgan sana</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in members %}
+                    <tr>
+                        <td>{{ m.id }}</td>
+                        <td>{{ m.full_name }}</td>
+                        <td>{{ m.phone }}</td>
+                        <td>{{ m.joined_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

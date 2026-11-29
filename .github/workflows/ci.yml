@@ -1,0 +1,33 @@
+name: Sport Club Cloud CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodni yuklab olish (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Python muhitini sozlash
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Kutubxonalarni o'rnatish
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Python fayllar sintaksisini tekshirish
+        run: |
+          python -m py_compile app.py reminder_service/service.py
+
+      - name: Docker Compose image'larini yig'ish (Build)
+        run: |
+          docker compose build

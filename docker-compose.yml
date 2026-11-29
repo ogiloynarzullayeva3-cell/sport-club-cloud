@@ -1,0 +1,23 @@
+services:
+  reminder_service:
+    build: .
+    container_name: sport_club_reminder
+    command: python reminder_service/service.py
+    ports:
+      - "5001:5001"
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  web:
+    build: .
+    container_name: sport_club_web
+    command: python app.py
+    ports:
+      - "5000:5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - REMINDER_SERVICE_URL=http://reminder_service:5001/api/check-subscriptions
+    depends_on:
+      - reminder_service
+    volumes:
+      - ./sport_club.db:/app/sport_club.db
